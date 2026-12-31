@@ -15,7 +15,11 @@ function Navbar({ user, onLogout, onToggleMenu }) {
           </button>
         )}
         <Link to={user ? "/dashboard" : "/"} className="brand-link">
-          Student Note App
+          <img
+            src="/krystal-foundation-logo.svg"
+            alt="Krystal Foundation"
+            className="brand-logo"
+          />
         </Link>
       </div>
 
