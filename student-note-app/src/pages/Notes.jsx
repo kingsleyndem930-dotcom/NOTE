@@ -1,10 +1,9 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
 import NoteCard from "../components/NoteCard";
 import SearchBar from "../components/SearchBar";
 import {
-  getNotesForUser,
+  fetchNotes,
   getUniqueSubjects,
   getNotesBySubject,
   searchNotes,
@@ -12,27 +11,41 @@ import {
 } from "../utils/storage";
 
 function Notes() {
-  const { user } = useAuth();
   const [notes, setNotes] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedSubject, setSelectedSubject] = useState("All");
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    if (user) {
-      setNotes(getNotesForUser(user.id));
+    async function loadNotes() {
+      try {
+        const data = await fetchNotes();
+        setNotes(data);
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setIsLoading(false);
+      }
     }
-  }, [user]);
+
+    loadNotes();
+  }, []);
 
   const subjects = getUniqueSubjects(notes);
   const bySubject = getNotesBySubject(notes, selectedSubject);
   const filteredNotes = searchNotes(bySubject, searchTerm);
 
-  function handleDelete(noteId) {
+  async function handleDelete(noteId) {
     const confirmed = window.confirm("Are you sure you want to delete this note?");
     if (!confirmed) return;
 
-    deleteNote(noteId, user.id);
-    setNotes(getNotesForUser(user.id));
+    try {
+      await deleteNote(noteId);
+      setNotes((prev) => prev.filter((note) => note.id !== noteId));
+    } catch (err) {
+      setError(err.message);
+    }
   }
 
   return (
@@ -49,6 +62,12 @@ function Notes() {
         </Link>
       </div>
 
+      {error && (
+        <p className="alert alert-error" role="alert">
+          {error}
+        </p>
+      )}
+
       <SearchBar
         searchTerm={searchTerm}
         onSearchChange={setSearchTerm}
@@ -57,7 +76,9 @@ function Notes() {
         onSubjectChange={setSelectedSubject}
       />
 
-      {notes.length === 0 ? (
+      {isLoading ? (
+        <p className="muted-text">Loading notes...</p>
+      ) : notes.length === 0 ? (
         <div className="empty-state">
           <p>You haven&apos;t created any notes yet.</p>
           <Link to="/notes/new" className="btn btn-primary">

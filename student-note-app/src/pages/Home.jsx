@@ -7,11 +7,11 @@ function Home() {
   return (
     <section className="hero">
       <div className="hero-card">
-        <span className="hero-badge">Student Learning Project</span>
+        <span className="hero-badge">Full-Stack Student Project</span>
         <h1>Organize your study notes in one simple place.</h1>
         <p className="hero-subtitle">
-          Create notes by subject, search instantly, and keep track of what you
-          are learning with a clean, responsive dashboard.
+          Create notes by subject, search instantly, and keep your data synced
+          securely with a Node.js, Express, and SQLite backend.
         </p>
 
         <div className="hero-actions">
@@ -22,7 +22,7 @@ function Home() {
           ) : (
             <>
               <Link to="/register" className="btn btn-primary">
-                Create Free Demo Account
+                Create Account
               </Link>
               <Link to="/login" className="btn btn-secondary">
                 Sign In
@@ -30,11 +30,6 @@ function Home() {
             </>
           )}
         </div>
-
-        <p className="demo-notice">
-          Demo mode: notes and session info are stored in your browser&apos;s
-          LocalStorage. No passwords are saved.
-        </p>
       </div>
     </section>
   );

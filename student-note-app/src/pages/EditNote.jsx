@@ -1,21 +1,49 @@
+import { useState, useEffect } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
 import NoteForm from "../components/NoteForm";
-import { getNoteById, updateNote } from "../utils/storage";
+import { fetchNoteById, updateNote } from "../utils/storage";
 
 function EditNote() {
   const { id } = useParams();
-  const { user } = useAuth();
   const navigate = useNavigate();
 
-  const note = getNoteById(id, user.id);
+  const [note, setNote] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState("");
 
-  if (!note) {
+  useEffect(() => {
+    async function loadNote() {
+      try {
+        const fetched = await fetchNoteById(id);
+        setNote(fetched);
+      } catch (err) {
+        setLoadError(err.message);
+      } finally {
+        setIsLoading(false);
+      }
+    }
+
+    loadNote();
+  }, [id]);
+
+  if (isLoading) {
+    return (
+      <section className="page">
+        <p className="muted-text">Loading note...</p>
+      </section>
+    );
+  }
+
+  if (loadError || !note) {
     return (
       <section className="page">
         <div className="empty-state">
-          <h1>Note Not Found</h1>
-          <p>This note does not exist or you do not have permission to edit it.</p>
+          <h1>Access Denied or Note Not Found</h1>
+          <p>
+            {loadError ||
+              "This note does not exist or you do not have permission to edit it."}
+          </p>
           <Link to="/notes" className="btn btn-primary">
             Back to All Notes
           </Link>
@@ -24,9 +52,14 @@ function EditNote() {
     );
   }
 
-  function handleUpdate(updatedData) {
-    updateNote(id, updatedData, user.id);
-    navigate("/notes");
+  async function handleUpdate(updatedData) {
+    try {
+      setError("");
+      await updateNote(id, updatedData);
+      navigate("/notes");
+    } catch (err) {
+      setError(err.message);
+    }
   }
 
   return (
@@ -45,6 +78,7 @@ function EditNote() {
         initialValues={note}
         onSubmit={handleUpdate}
         submitLabel="Save Changes"
+        error={error}
       />
     </section>
   );

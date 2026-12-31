@@ -1,12 +1,25 @@
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { getNotesForUser } from "../utils/storage";
+import { fetchNotes } from "../utils/storage";
 
 function Profile() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const [noteCount, setNoteCount] = useState(0);
 
-  const noteCount = getNotesForUser(user.id).length;
+  useEffect(() => {
+    async function loadCount() {
+      try {
+        const notes = await fetchNotes();
+        setNoteCount(notes.length);
+      } catch {
+        setNoteCount(0);
+      }
+    }
+
+    loadCount();
+  }, []);
 
   function handleLogout() {
     logout();
@@ -18,7 +31,7 @@ function Profile() {
       <div className="page-header">
         <div>
           <h1>Profile</h1>
-          <p className="muted-text">Manage your student demo account.</p>
+          <p className="muted-text">Manage your student account.</p>
         </div>
       </div>
 
@@ -36,14 +49,11 @@ function Profile() {
           <strong>{noteCount}</strong>
         </div>
 
-        <p className="demo-notice">
-          This account uses browser LocalStorage for learning purposes only and
-          should not be used for sensitive data.
-        </p>
-
-        <button type="button" className="btn btn-danger" onClick={handleLogout}>
-          Sign Out
-        </button>
+        <div style={{ marginTop: "1.25rem" }}>
+          <button type="button" className="btn btn-danger" onClick={handleLogout}>
+            Sign Out
+          </button>
+        </div>
       </div>
     </section>
   );

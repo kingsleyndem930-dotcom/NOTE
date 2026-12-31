@@ -4,7 +4,7 @@ import { useAuth } from "../context/AuthContext";
 import NoteCard from "../components/NoteCard";
 import SearchBar from "../components/SearchBar";
 import {
-  getNotesForUser,
+  fetchNotes,
   getUniqueSubjects,
   searchNotes,
   deleteNote,
@@ -14,23 +14,38 @@ function Dashboard() {
   const { user } = useAuth();
   const [notes, setNotes] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    if (user) {
-      setNotes(getNotesForUser(user.id));
+    async function loadNotes() {
+      try {
+        const data = await fetchNotes();
+        setNotes(data);
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setIsLoading(false);
+      }
     }
-  }, [user]);
+
+    loadNotes();
+  }, []);
 
   const subjects = getUniqueSubjects(notes);
   const filteredNotes = searchNotes(notes, searchTerm);
   const recentNotes = filteredNotes.slice(0, 6);
 
-  function handleDelete(noteId) {
+  async function handleDelete(noteId) {
     const confirmed = window.confirm("Are you sure you want to delete this note?");
     if (!confirmed) return;
 
-    deleteNote(noteId, user.id);
-    setNotes(getNotesForUser(user.id));
+    try {
+      await deleteNote(noteId);
+      setNotes((prev) => prev.filter((note) => note.id !== noteId));
+    } catch (err) {
+      setError(err.message);
+    }
   }
 
   return (
@@ -44,6 +59,12 @@ function Dashboard() {
           + Create Note
         </Link>
       </div>
+
+      {error && (
+        <p className="alert alert-error" role="alert">
+          {error}
+        </p>
+      )}
 
       <div className="stats-grid">
         <div className="stat-card">
@@ -89,7 +110,9 @@ function Dashboard() {
           </Link>
         </div>
 
-        {notes.length === 0 ? (
+        {isLoading ? (
+          <p className="muted-text">Loading notes...</p>
+        ) : notes.length === 0 ? (
           <div className="empty-state">
             <p>You haven&apos;t created any notes yet.</p>
             <Link to="/notes/new" className="btn btn-primary">

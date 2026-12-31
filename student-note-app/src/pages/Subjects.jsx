@@ -1,34 +1,47 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
 import NoteCard from "../components/NoteCard";
 import {
-  getNotesForUser,
+  fetchNotes,
   getUniqueSubjects,
   getNotesBySubject,
   deleteNote,
 } from "../utils/storage";
 
 function Subjects() {
-  const { user } = useAuth();
   const [notes, setNotes] = useState([]);
   const [selectedSubject, setSelectedSubject] = useState("All");
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    if (user) {
-      setNotes(getNotesForUser(user.id));
+    async function loadNotes() {
+      try {
+        const data = await fetchNotes();
+        setNotes(data);
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setIsLoading(false);
+      }
     }
-  }, [user]);
+
+    loadNotes();
+  }, []);
 
   const subjects = getUniqueSubjects(notes);
   const filteredNotes = getNotesBySubject(notes, selectedSubject);
 
-  function handleDelete(noteId) {
+  async function handleDelete(noteId) {
     const confirmed = window.confirm("Are you sure you want to delete this note?");
     if (!confirmed) return;
 
-    deleteNote(noteId, user.id);
-    setNotes(getNotesForUser(user.id));
+    try {
+      await deleteNote(noteId);
+      setNotes((prev) => prev.filter((note) => note.id !== noteId));
+    } catch (err) {
+      setError(err.message);
+    }
   }
 
   return (
@@ -43,7 +56,15 @@ function Subjects() {
         </Link>
       </div>
 
-      {subjects.length === 0 ? (
+      {error && (
+        <p className="alert alert-error" role="alert">
+          {error}
+        </p>
+      )}
+
+      {isLoading ? (
+        <p className="muted-text">Loading subjects...</p>
+      ) : subjects.length === 0 ? (
         <div className="empty-state">
           <p>No subjects yet. Create a note to add your first subject.</p>
           <Link to="/notes/new" className="btn btn-primary">

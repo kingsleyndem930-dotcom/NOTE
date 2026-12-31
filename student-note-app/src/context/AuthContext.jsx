@@ -1,92 +1,72 @@
 import { createContext, useContext, useState, useEffect } from "react";
+import { apiRequest, getToken, setToken } from "../utils/api";
 
 const AuthContext = createContext(null);
-
-const DEMO_USERS_KEY = "student_note_app_demo_users_v1";
-const DEMO_SESSION_KEY = "student_note_app_demo_session_v1";
-
-function readDemoUsers() {
-  try {
-    const raw = localStorage.getItem(DEMO_USERS_KEY);
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
-function saveDemoUsers(users) {
-  localStorage.setItem(DEMO_USERS_KEY, JSON.stringify(users));
-}
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    try {
-      const rawSession = localStorage.getItem(DEMO_SESSION_KEY);
-      if (rawSession) {
-        const parsedUser = JSON.parse(rawSession);
-        if (parsedUser && parsedUser.id && parsedUser.email) {
-          setUser(parsedUser);
-        }
+    async function restoreSession() {
+      const token = getToken();
+      if (!token) {
+        setIsLoading(false);
+        return;
       }
-    } catch {
-      localStorage.removeItem(DEMO_SESSION_KEY);
-    } finally {
-      setIsLoading(false);
+
+      try {
+        const data = await apiRequest("/api/auth/me");
+        setUser(data.user);
+      } catch {
+        setToken(null);
+        setUser(null);
+      } finally {
+        setIsLoading(false);
+      }
     }
+
+    restoreSession();
   }, []);
 
-  function registerDemo({ name, email }) {
-    const normalizedEmail = email.trim().toLowerCase();
-    const users = readDemoUsers();
-
-    const existing = users.find((u) => u.email === normalizedEmail);
-    if (existing) {
-      return { ok: false, error: "An account with this email already exists in this demo." };
+  async function register({ name, email, password }) {
+    try {
+      const data = await apiRequest("/api/auth/register", {
+        method: "POST",
+        body: JSON.stringify({ name, email, password }),
+      });
+      setToken(data.token);
+      setUser(data.user);
+      return { ok: true, user: data.user };
+    } catch (error) {
+      return { ok: false, error: error.message };
     }
-
-    const newUser = {
-      id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
-      name: name.trim(),
-      email: normalizedEmail,
-    };
-
-    saveDemoUsers([...users, newUser]);
-    localStorage.setItem(DEMO_SESSION_KEY, JSON.stringify(newUser));
-    setUser(newUser);
-    return { ok: true, user: newUser };
   }
 
-  function loginDemo({ email }) {
-    const normalizedEmail = email.trim().toLowerCase();
-    const users = readDemoUsers();
-    const existing = users.find((u) => u.email === normalizedEmail);
-
-    if (!existing) {
-      return {
-        ok: false,
-        error: "No demo account found for that email. Please register first.",
-      };
+  async function login({ email, password }) {
+    try {
+      const data = await apiRequest("/api/auth/login", {
+        method: "POST",
+        body: JSON.stringify({ email, password }),
+      });
+      setToken(data.token);
+      setUser(data.user);
+      return { ok: true, user: data.user };
+    } catch (error) {
+      return { ok: false, error: error.message };
     }
-
-    localStorage.setItem(DEMO_SESSION_KEY, JSON.stringify(existing));
-    setUser(existing);
-    return { ok: true, user: existing };
   }
 
   function logout() {
-    localStorage.removeItem(DEMO_SESSION_KEY);
+    setToken(null);
     setUser(null);
   }
 
   const value = {
     user,
     isLoading,
-    registerDemo,
-    loginDemo,
+    register,
+    login,
     logout,
   };
 

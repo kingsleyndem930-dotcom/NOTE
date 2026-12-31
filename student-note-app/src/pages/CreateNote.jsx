@@ -1,15 +1,20 @@
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
 import NoteForm from "../components/NoteForm";
 import { createNote } from "../utils/storage";
 
 function CreateNote() {
-  const { user } = useAuth();
   const navigate = useNavigate();
+  const [error, setError] = useState("");
 
-  function handleCreate(noteData) {
-    createNote(noteData, user.id);
-    navigate("/notes");
+  async function handleCreate(noteData) {
+    try {
+      setError("");
+      await createNote(noteData);
+      navigate("/notes");
+    } catch (err) {
+      setError(err.message);
+    }
   }
 
   return (
@@ -24,7 +29,7 @@ function CreateNote() {
         </Link>
       </div>
 
-      <NoteForm onSubmit={handleCreate} submitLabel="Create Note" />
+      <NoteForm onSubmit={handleCreate} submitLabel="Create Note" error={error} />
     </section>
   );
 }

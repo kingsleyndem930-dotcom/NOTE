@@ -4,7 +4,7 @@ import { useAuth } from "../context/AuthContext";
 import { validateRegistration } from "../utils/validators";
 
 function Register() {
-  const { registerDemo } = useAuth();
+  const { register } = useAuth();
   const navigate = useNavigate();
 
   const [name, setName] = useState("");
@@ -12,8 +12,9 @@ function Register() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
 
     const validationError = validateRegistration({
@@ -28,13 +29,16 @@ function Register() {
       return;
     }
 
-    const result = registerDemo({ name, email });
+    setError("");
+    setIsSubmitting(true);
+    const result = await register({ name, email, password });
+    setIsSubmitting(false);
+
     if (!result.ok) {
       setError(result.error);
       return;
     }
 
-    setError("");
     navigate("/dashboard");
   }
 
@@ -43,8 +47,8 @@ function Register() {
       <div className="form-card auth-card">
         <h1>Create Student Account</h1>
         <p className="muted-text">
-          Demo registration — passwords are validated here only and are{" "}
-          <strong>never</strong> saved to LocalStorage.
+          Your password is hashed securely on the server with bcrypt before being
+          stored in SQLite.
         </p>
 
         {error && (
@@ -102,8 +106,12 @@ function Register() {
             />
           </div>
 
-          <button type="submit" className="btn btn-primary btn-full">
-            Register (Demo)
+          <button
+            type="submit"
+            className="btn btn-primary btn-full"
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? "Creating Account..." : "Register"}
           </button>
         </form>
 

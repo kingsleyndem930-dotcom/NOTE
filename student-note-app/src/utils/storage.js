@@ -1,83 +1,35 @@
-const NOTES_KEY = "student_note_app_notes_v1";
+import { apiRequest } from "./api";
 
-export function readNotes() {
-  try {
-    const rawData = localStorage.getItem(NOTES_KEY);
-    if (!rawData) {
-      return [];
-    }
-    const parsed = JSON.parse(rawData);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
+export async function fetchNotes() {
+  const data = await apiRequest("/api/notes");
+  return data.notes || [];
 }
 
-export function saveNotes(notes) {
-  localStorage.setItem(NOTES_KEY, JSON.stringify(notes));
+export async function fetchNoteById(noteId) {
+  const data = await apiRequest(`/api/notes/${noteId}`);
+  return data.note;
 }
 
-export function createNote(noteData, ownerId) {
-  const notes = readNotes();
-  const now = new Date().toISOString();
-
-  const newNote = {
-    id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
-    ownerId,
-    title: noteData.title.trim(),
-    subject: noteData.subject.trim(),
-    content: noteData.content.trim(),
-    createdAt: now,
-    updatedAt: now,
-  };
-
-  const updatedNotes = [newNote, ...notes];
-  saveNotes(updatedNotes);
-  return newNote;
-}
-
-export function updateNote(noteId, updatedData, ownerId) {
-  const notes = readNotes();
-  let updatedNote = null;
-
-  const updatedNotes = notes.map((note) => {
-    if (note.id === noteId && note.ownerId === ownerId) {
-      updatedNote = {
-        ...note,
-        title: updatedData.title.trim(),
-        subject: updatedData.subject.trim(),
-        content: updatedData.content.trim(),
-        updatedAt: new Date().toISOString(),
-      };
-      return updatedNote;
-    }
-    return note;
+export async function createNote(noteData) {
+  const data = await apiRequest("/api/notes", {
+    method: "POST",
+    body: JSON.stringify(noteData),
   });
-
-  if (updatedNote) {
-    saveNotes(updatedNotes);
-  }
-
-  return updatedNote;
+  return data.note;
 }
 
-export function deleteNote(noteId, ownerId) {
-  const notes = readNotes();
-  const updatedNotes = notes.filter(
-    (note) => !(note.id === noteId && note.ownerId === ownerId)
-  );
-  saveNotes(updatedNotes);
-  return updatedNotes;
+export async function updateNote(noteId, updatedData) {
+  const data = await apiRequest(`/api/notes/${noteId}`, {
+    method: "PUT",
+    body: JSON.stringify(updatedData),
+  });
+  return data.note;
 }
 
-export function getNotesForUser(ownerId) {
-  const notes = readNotes();
-  return notes.filter((note) => note.ownerId === ownerId);
-}
-
-export function getNoteById(noteId, ownerId) {
-  const notes = readNotes();
-  return notes.find((note) => note.id === noteId && note.ownerId === ownerId) || null;
+export async function deleteNote(noteId) {
+  return apiRequest(`/api/notes/${noteId}`, {
+    method: "DELETE",
+  });
 }
 
 export function searchNotes(notes, searchTerm) {
