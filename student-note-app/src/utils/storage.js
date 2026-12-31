@@ -1,7 +1,19 @@
 import { apiRequest } from "./api";
 
-export async function fetchNotes() {
-  const data = await apiRequest("/api/notes");
+export async function fetchNotes({ q = "", subject = "All" } = {}) {
+  const params = new URLSearchParams();
+
+  if (q.trim()) {
+    params.set("q", q.trim());
+  }
+
+  if (subject && subject !== "All") {
+    params.set("subject", subject);
+  }
+
+  const queryString = params.toString();
+  const path = queryString ? `/api/notes?${queryString}` : "/api/notes";
+  const data = await apiRequest(path);
   return data.notes || [];
 }
 

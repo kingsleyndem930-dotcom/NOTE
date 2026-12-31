@@ -1,12 +1,28 @@
 function SearchBar({
   searchTerm,
   onSearchChange,
+  onSearchSubmit,
+  onClear,
   subjects = [],
   selectedSubject = "All",
   onSubjectChange,
 }) {
+  function handleSubmit(event) {
+    event.preventDefault();
+    if (onSearchSubmit) {
+      onSearchSubmit();
+    }
+  }
+
+  function handleClear() {
+    onSearchChange("");
+    if (onClear) {
+      onClear();
+    }
+  }
+
   return (
-    <div className="search-bar">
+    <form className="search-bar" onSubmit={handleSubmit}>
       <div className="search-input-group">
         <label htmlFor="search-notes" className="sr-only">
           Search notes
@@ -18,11 +34,14 @@ function SearchBar({
           onChange={(event) => onSearchChange(event.target.value)}
           placeholder="Search by title, subject, or content..."
         />
+        <button type="submit" className="btn btn-primary btn-small">
+          Search
+        </button>
         {searchTerm && (
           <button
             type="button"
             className="btn btn-secondary btn-small"
-            onClick={() => onSearchChange("")}
+            onClick={handleClear}
           >
             Clear
           </button>
@@ -48,7 +67,7 @@ function SearchBar({
           </select>
         </div>
       )}
-    </div>
+    </form>
   );
 }
 

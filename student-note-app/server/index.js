@@ -117,9 +117,25 @@ app.get("/api/auth/me", requireAuth, (req, res) => {
 // --------------------
 
 app.get("/api/notes", requireAuth, (req, res) => {
-  const rows = db
-    .prepare("SELECT * FROM notes WHERE owner_id = ? ORDER BY updated_at DESC")
-    .all(req.user.id);
+  const searchQuery = String(req.query.q || "").trim();
+  const subjectFilter = String(req.query.subject || "").trim();
+
+  const conditions = ["owner_id = ?"];
+  const params = [req.user.id];
+
+  if (searchQuery) {
+    const pattern = `%${searchQuery}%`;
+    conditions.push("(title LIKE ? OR subject LIKE ? OR content LIKE ?)");
+    params.push(pattern, pattern, pattern);
+  }
+
+  if (subjectFilter && subjectFilter !== "All") {
+    conditions.push("LOWER(subject) = LOWER(?)");
+    params.push(subjectFilter);
+  }
+
+  const sql = `SELECT * FROM notes WHERE ${conditions.join(" AND ")} ORDER BY updated_at DESC`;
+  const rows = db.prepare(sql).all(...params);
 
   res.json({ notes: rows.map(mapNoteRow) });
 });
